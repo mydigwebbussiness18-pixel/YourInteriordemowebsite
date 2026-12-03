@@ -11,6 +11,7 @@ export interface InteriorService {
   deliverables: string[];
   image: string;
   imagePosition?: string;
+  imageScaleClass?: string;
 }
 
 export interface BeforeAfterItem {
@@ -20,6 +21,7 @@ export interface BeforeAfterItem {
   location: string;
   summary: string;
   afterImage: string;
+  afterPosition?: string;
   beforeImage?: string;
   flipBeforeHorizontally?: boolean;
   shellPreset?: RoomShellPreset;
@@ -43,12 +45,32 @@ export interface PortfolioProject {
   area: string;
   style: string;
   coverImage: string;
+  imageClass?: string;
   featured?: boolean;
   introduction: string;
   designConcept: string;
   moodboard: { name: string; finish: string; hex: string }[];
-  galleryImages: { src: string; caption: string; position?: string }[];
+  galleryImages: { src: string; caption: string; position?: string; imgClass?: string }[];
   beforeAfterId: string;
+}
+
+export type GalleryCategory =
+  | 'All Works'
+  | 'Living & Sofas'
+  | 'Bedrooms & Beds'
+  | 'Home Theater & Lighting'
+  | 'Curtains & Blinds'
+  | 'Wall Art & Decor'
+  | 'Showroom & Craft';
+
+export interface StudioGalleryItem {
+  id: string;
+  title: string;
+  category: Exclude<GalleryCategory, 'All Works'>;
+  subtitle: string;
+  image: string;
+  cropClass?: string;
+  featured?: boolean;
 }
 
 export interface ProcessStep {
@@ -81,60 +103,62 @@ export interface SampleTestimonial {
   feedback: string;
 }
 
+const P = STUDIO_CONFIG.studioPhotos;
+
 export const DEMO_SERVICES: InteriorService[] = [
   {
     id: 'complete-home',
     number: '01',
     title: 'Complete Home Interior Design',
-    shortTag: 'Proposed Service Category',
+    shortTag: 'Residential Turnkey',
     description:
-      'End-to-end spatial planning, bespoke millwork, lighting design, and cohesive styling tailored to how your family lives every day.',
-    deliverables: ['Layout Architecture', '3D Visuals', 'Material Curation', 'Turnkey Styling'],
-    image: STUDIO_CONFIG.images.heroLivingRoom,
+      'End-to-end spatial planning, bespoke millwork, custom upholstery, lighting design, and cohesive styling tailored to how your family lives every day.',
+    deliverables: ['Layout Architecture', '3D Visuals', 'Custom Sofas & Beds', 'Turnkey Styling'],
+    image: P.goldenDamaskLiving,
     imagePosition: 'center center',
   },
   {
     id: 'luxury-villa',
     number: '02',
     title: 'Luxury Villa Interior Design',
-    shortTag: 'Proposed Service Category',
+    shortTag: 'Bungalows & Villas',
     description:
-      'Architectural interiors for expansive bungalows and villas featuring double-height volumes, natural stone cladding, and indoor-outdoor continuity.',
-    deliverables: ['Double-Height Concepts', 'Custom Stonework', 'Bespoke Chandeliers'],
-    image: STUDIO_CONFIG.images.villaDining,
+      'Architectural interiors for expansive bungalows and villas featuring backlit wall panelling, natural stone flooring, and coordinated multi-room furnishings.',
+    deliverables: ['Feature Wall Panelling', 'Grand Living Halls', 'Bespoke Drapery'],
+    image: P.warmGoldFormalLiving,
     imagePosition: 'center center',
   },
   {
     id: 'apartment-interior',
     number: '03',
     title: 'Apartment Interior Design',
-    shortTag: 'Proposed Service Category',
+    shortTag: '3BHK & 4BHK Homes',
     description:
-      'Smartly zoned 3BHK and 4BHK apartment interiors that maximize natural daylight, storage efficiency, and serene visual flow.',
+      'Smartly zoned contemporary apartment interiors that maximize daylight, seating comfort, concealed storage, and serene visual flow.',
     deliverables: ['Space Optimization', 'Modular Joinery', 'Acoustic & Light Balance'],
-    image: STUDIO_CONFIG.images.heroLivingRoom,
-    imagePosition: 'left center',
+    image: P.charcoalOchreLounge,
+    imagePosition: 'center center',
   },
   {
     id: 'living-room',
     number: '04',
-    title: 'Living Room Interior Design',
-    shortTag: 'Proposed Service Category',
+    title: 'Living Room & Custom Sofas',
+    shortTag: 'Bespoke Upholstery',
     description:
-      'Statement seating compositions, fluted walnut feature walls, curated art placement, and layered ambient lighting for warm hospitality.',
-    deliverables: ['Feature Wall Panelling', 'Custom Seating', 'Curated Soft Furnishings'],
-    image: STUDIO_CONFIG.images.heroLivingRoom,
-    imagePosition: 'right center',
+      'Tailor-made L-shaped sectionals, fluted velvet drawing-room sofas, feature wall treatments, and layered ambient lighting for warm hospitality.',
+    deliverables: ['Custom L-Sectionals', 'Performance Velvets', 'Curated Soft Furnishings'],
+    image: P.sageGreenSectional,
+    imagePosition: 'center center',
   },
   {
     id: 'master-bedroom',
     number: '05',
-    title: 'Master Bedroom Design',
-    shortTag: 'Proposed Service Category',
+    title: 'Master Bedroom & Sleep Studio',
+    shortTag: 'Beds & Centuary Mattresses',
     description:
-      'Restful private sanctuaries crafted with upholstered headboards, warm cove illumination, breathable linen palettes, and integrated dressing zones.',
-    deliverables: ['Acoustic Paneling', 'Cove Lighting', 'Bespoke Bed & Side Tables'],
-    image: STUDIO_CONFIG.images.bedroomSuite,
+      'Restful private sanctuaries combining custom upholstered headboards, botanical wall murals, cove illumination, and orthopedic Centuary mattress comfort.',
+    deliverables: ['Upholstered Headboards', 'Centuary Sleep Pairing', 'Botanical Wall Murals'],
+    image: P.sunriseMuralBedroom,
     imagePosition: 'center center',
   },
   {
@@ -152,71 +176,83 @@ export const DEMO_SERVICES: InteriorService[] = [
     id: 'wardrobe-storage',
     number: '07',
     title: 'Wardrobe & Storage Solutions',
-    shortTag: 'Proposed Service Category',
+    shortTag: 'Custom Carpentry',
     description:
-      'Floor-to-ceiling wardrobes with fluted glass shutters, warm internal LED strips, velvet organizer drawers, and seamless flush finishes.',
-    deliverables: ['Walk-in Closets', 'Fluted Glass Shutters', 'Custom Organizers'],
-    image: STUDIO_CONFIG.images.bedroomSuite,
-    imagePosition: 'right center',
+      'Floor-to-ceiling CNC-detailed wardrobes, flush dressing consoles, internal organizers, and durable finishes built cleanly to site dimensions.',
+    deliverables: ['CNC Patterned Shutters', 'Dressing Consoles', 'Custom Organizers'],
+    image: P.brickWardrobeBedroom,
+    imagePosition: 'left center',
   },
   {
     id: 'false-ceiling-lighting',
     number: '08',
-    title: 'False Ceiling & Lighting Design',
-    shortTag: 'Proposed Service Category',
+    title: 'Home Theater, Ceiling & Lighting',
+    shortTag: 'Acoustic & Architectural LED',
     description:
-      'Sculpted gypsum profiles, magnetic track lighting, warm architectural coves, and decorative brass fixtures calibrated for mood and clarity.',
-    deliverables: ['Layered Lighting Plans', 'Profile Recessed LEDs', 'Fixture Selection'],
-    image: STUDIO_CONFIG.images.villaDining,
-    imagePosition: 'center top',
+      'Sculpted gypsum profiles, linear LED wall washes, acoustic fabric panelling, and immersive home cinema lounges engineered for mood and clarity.',
+    deliverables: ['Home Cinema Acoustics', 'Linear Cove Lighting', 'Profile Recessed LEDs'],
+    image: P.acousticHomeTheater,
+    imagePosition: 'center center',
   },
   {
     id: 'tv-unit-furniture',
     number: '09',
-    title: 'TV Unit & Furniture Design',
-    shortTag: 'Proposed Service Category',
+    title: 'Curtains, Blinds & Soft Furnishings',
+    shortTag: 'Window Architecture',
     description:
-      'Custom media consoles, dining tables, study desks, and floating cabinetry built in natural veneers, stone inlays, and concealed cable routing.',
-    deliverables: ['Concealed Wiring', 'Veneer & Stone Detailing', 'Bespoke Loose Furniture'],
-    image: STUDIO_CONFIG.images.heroLivingRoom,
-    imagePosition: 'right bottom',
+      'Full-height ripple-fold wave curtains, curved sheer partitions, Roman blinds, and coordinated drapery hardware tailored to every window.',
+    deliverables: ['Wave-Pleat Drapery', 'Curved Sheer Tracks', 'Roman & Roller Blinds'],
+    image: P.curvedSheerDrapery,
+    imagePosition: 'center center',
   },
   {
     id: 'office-commercial',
     number: '10',
     title: 'Office & Commercial Interiors',
-    shortTag: 'Proposed Service Category',
+    shortTag: 'Workspaces & Lounges',
     description:
-      'Refined workspaces, client lounges, and boutique retail studios engineered to reflect brand stature, acoustic comfort, and daily productivity.',
-    deliverables: ['Reception & Lounges', 'Executive Cabins', 'Brand Materiality'],
-    image: STUDIO_CONFIG.images.materialsBoard,
+      'Refined executive lounges, acoustic reception areas, and boutique commercial interiors engineered to reflect stature and daily comfort.',
+    deliverables: ['Reception & Lounges', 'Acoustic Feature Walls', 'Brand Materiality'],
+    image: P.blushVelvetJaali,
     imagePosition: 'center center',
   },
   {
     id: 'dining-room',
     number: '11',
-    title: 'Dining Room Design',
-    shortTag: 'Proposed Service Category',
+    title: 'Wallpapers, Murals & 3D Wall Art',
+    shortTag: 'Bespoke Surfaces',
     description:
-      'Inviting dining spaces anchored by solid timber tables, upholstered seating, backlit crockery display units, and warm linear chandeliers.',
-    deliverables: ['Custom Crockery Units', 'Statement Chandeliers', 'Tableware Vignettes'],
-    image: STUDIO_CONFIG.images.villaDining,
-    imagePosition: 'center bottom',
+      'Custom panoramic wall murals, textured geometric wallpapers, spiritual lotus-Om mandalas, and handcrafted 3D framed botanical wall installations.',
+    deliverables: ['Panoramic Murals', '3D Spiritual Mandalas', 'Framed Relief Art'],
+    image: P.omLotusMandalaWall,
+    imagePosition: 'center center',
   },
   {
     id: 'turnkey-solutions',
     number: '12',
     title: 'Turnkey Interior Solutions',
-    shortTag: 'Proposed Service Category',
+    shortTag: 'Showroom to Handover',
     description:
-      'Single-point design-to-execution stewardship covering civil modifications, MEP coordination, carpentry, painting, and final handover.',
-    deliverables: ['Single-Point Supervision', 'Site Quality Checks', 'Scheduled Handover'],
-    image: STUDIO_CONFIG.images.modularKitchen,
-    imagePosition: 'left center',
+      'Single-point design-to-execution stewardship from our Kudasan showroom—covering upholstery, carpentry, drapery, mattresses, and final handover.',
+    deliverables: ['Showroom Material Review', 'Site Quality Checks', 'Scheduled Handover'],
+    image: P.terracottaIvoryBed,
+    imagePosition: 'center center',
   },
 ];
 
 export const BEFORE_AFTER_ITEMS: BeforeAfterItem[] = [
+  {
+    id: 'luxury-bedroom',
+    title: 'Luxury Bedroom Transformation',
+    category: 'DEMO PROJECT · Master Suite',
+    location: 'Sargasan, Gandhinagar (Concept)',
+    summary:
+      'Bare plastered walls and exposed conduit chases transformed into a tranquil suite with bouclé panelling, cove lighting, and warm oak flooring.',
+    afterImage: P.sunriseBedroomCurtains,
+    afterPosition: 'center 58%',
+    shellPreset: 'bedroom',
+    scopeNotes: ['Upholstered Bouclé Headboard', 'Warm Cove False Ceiling', 'Brass Pendant Sconces'],
+  },
   {
     id: 'living-room',
     title: 'Living Room Transformation',
@@ -228,17 +264,6 @@ export const BEFORE_AFTER_ITEMS: BeforeAfterItem[] = [
     beforeImage: STUDIO_CONFIG.images.beforeBareLiving,
     flipBeforeHorizontally: true,
     scopeNotes: ['Fluted Walnut Feature Wall', 'Travertine Stone Flooring', 'Layered Architectural Lighting'],
-  },
-  {
-    id: 'luxury-bedroom',
-    title: 'Luxury Bedroom Transformation',
-    category: 'DEMO PROJECT · Master Suite',
-    location: 'Sargasan, Gandhinagar (Concept)',
-    summary:
-      'Bare plastered walls and exposed conduit chases transformed into a tranquil suite with bouclé panelling, cove lighting, and warm oak flooring.',
-    afterImage: STUDIO_CONFIG.images.bedroomSuite,
-    shellPreset: 'bedroom',
-    scopeNotes: ['Upholstered Bouclé Headboard', 'Warm Cove False Ceiling', 'Brass Pendant Sconces'],
   },
   {
     id: 'modular-kitchen',
@@ -288,64 +313,142 @@ export const BEFORE_AFTER_ITEMS: BeforeAfterItem[] = [
 
 export const PORTFOLIO_PROJECTS: PortfolioProject[] = [
   {
-    slug: 'solitaire-pavilion-residence',
-    title: 'The Solitaire Pavilion Residence',
-    categoryLabel: 'DEMO PROJECT · Luxury Residences',
-    filterTags: ['ALL', 'RESIDENTIAL', 'LIVING ROOM'],
-    location: 'Kudasan, Gandhinagar',
-    area: '3,400 sq. ft. Concept',
-    style: 'Contemporary Warm Minimalism',
-    coverImage: STUDIO_CONFIG.images.heroLivingRoom,
+    slug: 'acoustic-home-theater-lounge',
+    title: 'Private Acoustic Cinema & Lounge',
+    categoryLabel: 'STUDIO REALIZATION · Home Theater & Lighting',
+    filterTags: ['ALL', 'COMMERCIAL', 'LIVING ROOM'],
+    location: 'Gandhinagar Residence',
+    area: 'Private Media Suite',
+    style: 'Architectural Acoustic Luxury',
+    coverImage: P.acousticHomeTheater,
     featured: true,
     introduction:
-      'Conceived as a serene urban sanctuary near Kudasan, this demonstration residence balances rich natural walnut joinery with sunlit travertine surfaces and deep botanical greens.',
+      'A dedicated private cinema and entertainment lounge engineered by SHAN INTERIOR with charcoal acoustic wall cladding, recessed vertical warm LED strips, and deep U-shaped tiered lounge seating.',
     designConcept:
-      'The spatial strategy eliminates visual clutter by integrating full-height fluted timber panelling with concealed storage doors, allowing natural daylight across sheer linen drapery to animate every texture from morning through dusk.',
+      'Stepped gypsum ceiling baffles conceal linear ambient lighting while vertical gold LED ribs create rhythmic architectural perspective toward the acoustic feature wall.',
     moodboard: [
-      { name: 'Deep Forest Velvet', finish: 'Upholstery Accent', hex: '#162A22' },
-      { name: 'American Walnut', finish: 'Fluted Wall Veneer', hex: '#4A3528' },
-      { name: 'Honed Travertine', finish: 'Flooring & Plinth', hex: '#E2DACB' },
-      { name: 'Champagne Brass', finish: 'Inlay & Chandelier', hex: '#C4A46D' },
+      { name: 'Charcoal Acoustic Felt', finish: 'Wall Paneling', hex: '#2B2C2A' },
+      { name: 'Slate Performance Leatherette', finish: 'U-Shaped Lounge', hex: '#4E5052' },
+      { name: 'Warm Linear LED', finish: '2700K Vertical Channels', hex: '#E4B76B' },
+      { name: 'Ochre Accent Cushions', finish: 'Velvet Contrast', hex: '#D49B2A' },
     ],
     galleryImages: [
-      { src: STUDIO_CONFIG.images.heroLivingRoom, caption: 'Main living pavilion with curved velvet seating', position: 'center center' },
-      { src: STUDIO_CONFIG.images.villaDining, caption: 'Adjacent sunlit dining & gallery circulation', position: 'center center' },
-      { src: STUDIO_CONFIG.images.materialsBoard, caption: 'Curated tactile stone, timber, and brass palette', position: 'center center' },
+      { src: P.acousticHomeTheater, caption: 'Vertical warm LED channels and tiered lounge sofa' },
+      { src: P.charcoalOchreLounge, caption: 'Coordinated charcoal and ochre living lounge' },
+      { src: P.sageGreenSectional, caption: 'Custom L-sectional craftsmanship detail' },
     ],
     beforeAfterId: 'living-room',
   },
   {
-    slug: 'veranda-courtyard-villa',
-    title: 'Veranda Courtyard Villa',
-    categoryLabel: 'DEMO PROJECT · Contemporary Villas',
-    filterTags: ['ALL', 'RESIDENTIAL'],
-    location: 'Raysan, Gandhinagar',
-    area: '4,800 sq. ft. Concept',
-    style: 'Architectural Earthy Luxury',
-    coverImage: STUDIO_CONFIG.images.villaDining,
+    slug: 'sunrise-blossom-master-suite',
+    title: 'Sunrise Blossom Master Bedroom',
+    categoryLabel: 'STUDIO REALIZATION · Master Bedroom & Drapery',
+    filterTags: ['ALL', 'BEDROOM', 'RESIDENTIAL'],
+    location: 'Gandhinagar Residence',
+    area: 'Master Suite & Dressing',
+    style: 'Warm Botanical Contemporary',
+    coverImage: P.sunriseMuralBedroom,
     introduction:
-      'A double-height villa dining and lounge concept designed around lush garden views, natural limewash walls, and sculpted solid wood furniture.',
+      'A serene master suite anchored by a custom fluted champagne-beige upholstered headboard framed in warm teak, set against a panoramic sunrise cherry-blossom wall mural.',
     designConcept:
-      'Vertical proportion is celebrated rather than overwhelmed—anchored by an eight-seater walnut dining table, muted sage upholstered chairs, and a restrained linear brass chandelier.',
+      'Full-height wave-pleated champagne drapery softens the perimeter daylight while recessed cove illumination casts an inviting glow across the bespoke bed.',
     moodboard: [
-      { name: 'Warm Limewash', finish: 'Hand-Troweled Wall', hex: '#EFEAE0' },
-      { name: 'Sage Linen', finish: 'Dining Upholstery', hex: '#6E8272' },
-      { name: 'Teak & Walnut', finish: 'Joinery & Furniture', hex: '#5A3F2E' },
-      { name: 'Brushed Brass', finish: 'Architectural Lighting', hex: '#C4A46D' },
+      { name: 'Champagne Suede', finish: 'Fluted Vertical Headboard', hex: '#D4C3AD' },
+      { name: 'Warm Teak Frame', finish: 'Bed & Side Tables', hex: '#946239' },
+      { name: 'Apricot Sunrise Mural', finish: 'Custom Wall Finish', hex: '#DFB68E' },
+      { name: 'Ivory Silk Linen', finish: 'Layered Bedding', hex: '#F4EDE2' },
     ],
     galleryImages: [
-      { src: STUDIO_CONFIG.images.villaDining, caption: 'Double-height dining pavilion overlooking greenery', position: 'center center' },
-      { src: STUDIO_CONFIG.images.heroLivingRoom, caption: 'Connected courtyard living room', position: 'center center' },
-      { src: STUDIO_CONFIG.images.bedroomSuite, caption: 'Upper level private suite', position: 'center center' },
+      { src: P.sunriseMuralBedroom, caption: 'Fluted headboard and custom sunrise wall mural' },
+      { src: P.sunriseBedroomCurtains, caption: 'Full-height wave curtains and cove lighting' },
+      { src: P.beigeWaveCurtains, caption: 'Coordinated ripple-fold drapery detailing' },
     ],
-    beforeAfterId: 'dining-area',
+    beforeAfterId: 'luxury-bedroom',
+  },
+  {
+    slug: 'golden-damask-villa-living',
+    title: 'Backlit Wood & Damask Villa Hall',
+    categoryLabel: 'STUDIO REALIZATION · Luxury Villa Living',
+    filterTags: ['ALL', 'RESIDENTIAL', 'LIVING ROOM'],
+    location: 'Gandhinagar Villa',
+    area: 'Grand Drawing Hall',
+    style: 'Contemporary Warm Heritage',
+    coverImage: P.goldenDamaskLiving,
+    introduction:
+      'A stately villa living room highlighted by an illuminated warm-wood framed damask feature panel and tailored three-piece golden-tan velvet sofa seating.',
+    designConcept:
+      'Perimeter warm cove backlighting turns the central wallpaper wall into a luminous focal canvas, balanced by natural stone flooring and sleek chrome-legged seating.',
+    moodboard: [
+      { name: 'Golden Ochre Velvet', finish: 'Custom Sofa Upholstery', hex: '#A98344' },
+      { name: 'Honey Teak Veneer', finish: 'Backlit Wall Framing', hex: '#7A461F' },
+      { name: 'Ivory Damask', finish: 'Illuminated Wall Feature', hex: '#EAE0CD' },
+      { name: 'Granite & Chrome', finish: 'Staircase & Hardware', hex: '#383A3B' },
+    ],
+    galleryImages: [
+      { src: P.goldenDamaskLiving, caption: 'Backlit feature wall and three-side lounge seating' },
+      { src: P.warmGoldFormalLiving, caption: 'Formal drawing room with timber false ceiling' },
+      { src: P.omLotusMandalaWall, caption: 'Adjacent spiritual Om & lotus wall sculpture' },
+    ],
+    beforeAfterId: 'complete-home',
+  },
+  {
+    slug: 'sienna-ivory-signature-suite',
+    title: 'Sienna & Ivory Signature Bedroom',
+    categoryLabel: 'STUDIO REALIZATION · Bespoke Bed & Wall Cladding',
+    filterTags: ['ALL', 'BEDROOM', 'RESIDENTIAL'],
+    location: 'Gandhinagar Residence',
+    area: 'Primary Bedroom',
+    style: 'Tailored Modern Luxury',
+    coverImage: P.terracottaIvoryBed,
+    introduction:
+      'A bold architectural master bed featuring winged terracotta-sienna leatherette framing and recessed ivory panels against onyx-veined marble and fluted walnut cladding.',
+    designConcept:
+      'Asymmetric material zoning—combining marbled stone panels behind the bed with warm vertical wood slats—creates strong geometric balance beside fluted glass wardrobes.',
+    moodboard: [
+      { name: 'Burnt Sienna', finish: 'Winged Headboard', hex: '#C64C23' },
+      { name: 'Warm Cream Leatherette', finish: 'Bed Frame & Panels', hex: '#E4D8C5' },
+      { name: 'Onyx Veined Stone', finish: 'Feature Wall Panel', hex: '#D6C6B1' },
+      { name: 'Fluted Walnut', finish: 'Side Wall Cladding', hex: '#734420' },
+    ],
+    galleryImages: [
+      { src: P.terracottaIvoryBed, caption: 'Custom winged headboard with fluted wood and marble' },
+      { src: P.brickWardrobeBedroom, caption: 'CNC-routed wardrobe and brick accent guest room' },
+      { src: P.curvedSheerDrapery, caption: 'Curved sheer partition drapery' },
+    ],
+    beforeAfterId: 'luxury-bedroom',
+  },
+  {
+    slug: 'sage-emerald-residence-lounge',
+    title: 'Sage Green Architectural Living Lounge',
+    categoryLabel: 'STUDIO REALIZATION · Living Room & Custom Sofa',
+    filterTags: ['ALL', 'RESIDENTIAL', 'LIVING ROOM'],
+    location: 'Kudasan, Gandhinagar',
+    area: 'Apartment Living Room',
+    style: 'Crisp Minimalist Comfort',
+    coverImage: P.sageGreenSectional,
+    introduction:
+      'A clean-lined contemporary living space built around an expansive bespoke sage-green L-shaped sectional sofa, polished Italian-look marble flooring, and warm recessed ceiling coves.',
+    designConcept:
+      'Low-profile tailored cushions and recessed stainless legs keep the large-format room feeling airy while maximizing family seating capacity.',
+    moodboard: [
+      { name: 'Botanical Sage', finish: 'Tailored Sofa Fabric', hex: '#4F6755' },
+      { name: 'Soft Warm White', finish: 'Wall & Ceiling Paint', hex: '#DEDCD7' },
+      { name: 'Polished Marble', finish: 'Flooring Slab', hex: '#EBE8E2' },
+      { name: 'Teak Window Trim', finish: 'Perimeter Wood', hex: '#7A5130' },
+    ],
+    galleryImages: [
+      { src: P.sageGreenSectional, caption: 'Custom sage green sectional in sunlit living room' },
+      { src: P.blushVelvetJaali, caption: 'Dust-rose fluted sofa and CNC jaali room divider' },
+      { src: P.crimsonCreamLounge, caption: 'Dual-tone formal lounge with accent ottomans' },
+    ],
+    beforeAfterId: 'apartment-interior',
   },
   {
     slug: 'emerald-calacatta-kitchen',
     title: 'Emerald & Calacatta Culinary Studio',
-    categoryLabel: 'DEMO PROJECT · Modular Kitchens',
+    categoryLabel: 'DEMO CONCEPT · Modular Kitchens',
     filterTags: ['ALL', 'KITCHEN', 'RESIDENTIAL'],
-    location: 'Sargasan, Gandhinagar',
+    location: 'Sargasan, Gandhinagar (Concept)',
     area: '420 sq. ft. Kitchen Concept',
     style: 'Bespoke Architectural Modular',
     coverImage: STUDIO_CONFIG.images.modularKitchen,
@@ -360,86 +463,199 @@ export const PORTFOLIO_PROJECTS: PortfolioProject[] = [
       { name: 'Satin Brass', finish: 'Tapware & Pulls', hex: '#C4A46D' },
     ],
     galleryImages: [
-      { src: STUDIO_CONFIG.images.modularKitchen, caption: 'Waterfall marble island and fluted glass display', position: 'center center' },
-      { src: STUDIO_CONFIG.images.materialsBoard, caption: 'Cabinet lacquer, stone, and hardware board', position: 'center center' },
+      { src: STUDIO_CONFIG.images.modularKitchen, caption: 'Waterfall marble island and fluted glass display' },
+      { src: STUDIO_CONFIG.images.materialsBoard, caption: 'Cabinet lacquer, stone, and hardware board' },
     ],
     beforeAfterId: 'modular-kitchen',
   },
+];
+
+export const STUDIO_GALLERY_CATEGORIES: GalleryCategory[] = [
+  'All Works',
+  'Living & Sofas',
+  'Bedrooms & Beds',
+  'Home Theater & Lighting',
+  'Curtains & Blinds',
+  'Wall Art & Decor',
+  'Showroom & Craft',
+];
+
+export const STUDIO_GALLERY_ITEMS: StudioGalleryItem[] = [
   {
-    slug: 'serenity-boucle-suite',
-    title: 'Serenity Bouclé Master Suite',
-    categoryLabel: 'DEMO PROJECT · Elegant Bedrooms',
-    filterTags: ['ALL', 'BEDROOM', 'RESIDENTIAL'],
-    location: 'Kudasan, Gandhinagar',
-    area: '580 sq. ft. Suite Concept',
-    style: 'Soft Architectural Calm',
-    coverImage: STUDIO_CONFIG.images.bedroomSuite,
-    introduction:
-      'A restorative master bedroom crafted around tactile softness—tall ivory bouclé panelling, dark walnut flutes, and sage cotton-linen bedding.',
-    designConcept:
-      'Layered indirect lighting replaces harsh overhead glare: warm perimeter ceiling coves paired with amber glass pendant globes create an intimate evening atmosphere.',
-    moodboard: [
-      { name: 'Ivory Bouclé', finish: 'Acoustic Headboard', hex: '#EFEAE0' },
-      { name: 'Muted Sage', finish: 'Bedding & Accent Chair', hex: '#6E8272' },
-      { name: 'Smoked Oak', finish: 'Herringbone Flooring', hex: '#6E503D' },
-      { name: 'Champagne Gold', finish: 'Pendant Sconces', hex: '#D6BA8A' },
-    ],
-    galleryImages: [
-      { src: STUDIO_CONFIG.images.bedroomSuite, caption: 'Master suite with fluted walnut backdrop', position: 'center center' },
-      { src: STUDIO_CONFIG.images.materialsBoard, caption: 'Textile and timber specification samples', position: 'center center' },
-    ],
-    beforeAfterId: 'luxury-bedroom',
+    id: 'gal-home-theater',
+    title: 'Acoustic Private Cinema Lounge',
+    category: 'Home Theater & Lighting',
+    subtitle: 'Vertical warm LED channels · Charcoal acoustic cladding · U-shaped seating',
+    image: P.acousticHomeTheater,
+    featured: true,
   },
   {
-    slug: 'atelier-material-studio',
-    title: 'Suyash Executive Studio & Lounge',
-    categoryLabel: 'DEMO PROJECT · Commercial Interiors',
-    filterTags: ['ALL', 'COMMERCIAL'],
-    location: 'GIFT City Corridor, Gandhinagar',
-    area: '2,100 sq. ft. Concept',
-    style: 'Refined Hospitality Workspace',
-    coverImage: STUDIO_CONFIG.images.materialsBoard,
-    introduction:
-      'An executive consultancy office and client hospitality suite anchored by natural stone, timber acoustics, and curated material storytelling.',
-    designConcept:
-      'Instead of sterile corporate cubicles, client touchpoints feel like a private architectural salon—encouraging unhurried conversations around tactile sample tables.',
-    moodboard: [
-      { name: 'Emerald Marble', finish: 'Reception Counter', hex: '#162A22' },
-      { name: 'Limewash Ivory', finish: 'Gallery Walls', hex: '#F7F4EE' },
-      { name: 'Walnut Veneer', finish: 'Acoustic Slats', hex: '#4A3528' },
-      { name: 'Charcoal Bronze', finish: 'Partition Frames', hex: '#1E201E' },
-    ],
-    galleryImages: [
-      { src: STUDIO_CONFIG.images.materialsBoard, caption: 'Studio material library & presentation palette', position: 'center center' },
-      { src: STUDIO_CONFIG.images.heroLivingRoom, caption: 'Executive hospitality lounge concept', position: 'center center' },
-    ],
-    beforeAfterId: 'complete-home',
+    id: 'gal-sunrise-bed-1',
+    title: 'Sunrise Blossom Master Suite',
+    category: 'Bedrooms & Beds',
+    subtitle: 'Fluted champagne headboard · Custom botanical mural · Teak bed frame',
+    image: P.sunriseMuralBedroom,
   },
   {
-    slug: 'botanical-sky-apartment',
-    title: 'Botanical Horizon 4BHK Apartment',
-    categoryLabel: 'DEMO PROJECT · Modern Apartments',
-    filterTags: ['ALL', 'RESIDENTIAL', 'LIVING ROOM'],
-    location: 'Kudasan, Gandhinagar',
-    area: '2,650 sq. ft. Concept',
-    style: 'Modern Indian Contemporary',
-    coverImage: STUDIO_CONFIG.images.heroLivingRoom,
-    introduction:
-      'Designed for multi-generational living in Gandhinagar, uniting fluid social areas with serene bedrooms and high-efficiency hidden storage.',
-    designConcept:
-      'Continuous pale travertine flooring visually expands the apartment footprint while warm walnut framing defines the living, dining, and pooja thresholds.',
-    moodboard: [
-      { name: 'Warm Ivory', finish: 'Base Wall Tone', hex: '#F7F4EE' },
-      { name: 'Botanical Green', finish: 'Velvet Seating', hex: '#1F3B30' },
-      { name: 'Walnut Grain', finish: 'Architectural Joinery', hex: '#4A3528' },
-      { name: 'Antique Brass', finish: 'Hardware & Inlays', hex: '#C4A46D' },
-    ],
-    galleryImages: [
-      { src: STUDIO_CONFIG.images.heroLivingRoom, caption: 'Sunlit apartment living zone', position: 'center center' },
-      { src: STUDIO_CONFIG.images.modularKitchen, caption: 'Connected modular kitchen suite', position: 'center center' },
-      { src: STUDIO_CONFIG.images.bedroomSuite, caption: 'Primary apartment bedroom', position: 'center center' },
-    ],
-    beforeAfterId: 'apartment-interior',
+    id: 'gal-golden-damask',
+    title: 'Backlit Damask & Teak Drawing Hall',
+    category: 'Living & Sofas',
+    subtitle: 'Illuminated wood-framed wallpaper · Three-side velvet seating',
+    image: P.goldenDamaskLiving,
+    featured: true,
+  },
+  {
+    id: 'gal-terracotta-bed',
+    title: 'Sienna Winged Luxury Bed',
+    category: 'Bedrooms & Beds',
+    subtitle: 'Dual-tone leatherette headboard · Onyx stone & fluted walnut wall',
+    image: P.terracottaIvoryBed,
+  },
+  {
+    id: 'gal-sage-sectional',
+    title: 'Sage Botanical L-Sectional',
+    category: 'Living & Sofas',
+    subtitle: 'Custom corner upholstery · Warm cove ceiling · Marble floor',
+    image: P.sageGreenSectional,
+  },
+  {
+    id: 'gal-om-mandala',
+    title: '3D Sculpted Om & Lotus Installation',
+    category: 'Wall Art & Decor',
+    subtitle: 'Multi-layered gold lotus relief · Floating walnut & white foyer console',
+    image: P.omLotusMandalaWall,
+  },
+  {
+    id: 'gal-charcoal-ochre',
+    title: 'Charcoal & Ochre Family Lounge',
+    category: 'Living & Sofas',
+    subtitle: 'Dual sectional layout · Linear profile LED ceiling · Mustard cushions',
+    image: P.charcoalOchreLounge,
+  },
+  {
+    id: 'gal-blush-jaali',
+    title: 'Blush Fluted Sofa & Jaali Partition',
+    category: 'Living & Sofas',
+    subtitle: 'Velvet fluted arms · Brass legs · Decorative CNC room divider',
+    image: P.blushVelvetJaali,
+    cropClass: 'scale-[1.06] object-[50%_45%]',
+  },
+  {
+    id: 'gal-curved-sheer',
+    title: 'Curved Sheer Architectural Drapery',
+    category: 'Curtains & Blinds',
+    subtitle: 'Custom curved ceiling track · Full-height ripple-fold sheer voile',
+    image: P.curvedSheerDrapery,
+  },
+  {
+    id: 'gal-wave-curtains',
+    title: 'Tailored Beige Wave Curtains',
+    category: 'Curtains & Blinds',
+    subtitle: 'Floor-to-ceiling weighted pleats · Teak pelmet integration',
+    image: P.beigeWaveCurtains,
+    cropClass: 'scale-[1.10] object-[45%_42%]',
+  },
+  {
+    id: 'gal-sunrise-curtains',
+    title: 'Master Suite Drapery & Cove Lighting',
+    category: 'Curtains & Blinds',
+    subtitle: 'Coordinated ceiling cove illumination and champagne wave curtains',
+    image: P.sunriseBedroomCurtains,
+  },
+  {
+    id: 'gal-warm-formal',
+    title: 'Warm Gold & Timber Ceiling Living Room',
+    category: 'Living & Sofas',
+    subtitle: 'Brocade-textured seating · Wooden coffered ceiling · Recessed downlights',
+    image: P.warmGoldFormalLiving,
+  },
+  {
+    id: 'gal-blossom-3d',
+    title: '3D Cherry Blossom Wall Sculpture',
+    category: 'Wall Art & Decor',
+    subtitle: 'Handcrafted floral relief over geometric champagne wallpaper',
+    image: P.blossomReliefWall,
+  },
+  {
+    id: 'gal-framed-botanical',
+    title: 'Framed Botanical 3D Branch Art',
+    category: 'Wall Art & Decor',
+    subtitle: 'Custom solid teak framing · Dimensional textile floral composition',
+    image: P.framedBotanicalArt,
+  },
+  {
+    id: 'gal-brick-wardrobe',
+    title: 'CNC Wardrobe & Exposed Brick Bedroom',
+    category: 'Bedrooms & Beds',
+    subtitle: 'Geometric routed lilac shutters · Upholstered oval headboard',
+    image: P.brickWardrobeBedroom,
+  },
+  {
+    id: 'gal-crimson-cream',
+    title: 'Crimson & Ivory Contrast Lounge',
+    category: 'Living & Sofas',
+    subtitle: 'Accent red loveseat & ottomans · Neutral main sofa · Charcoal drapes',
+    image: P.crimsonCreamLounge,
+  },
+  {
+    id: 'gal-teal-velvet',
+    title: 'Teal Velvet Fluted Drawing Room',
+    category: 'Living & Sofas',
+    subtitle: 'Vertical-channel teal upholstery · Wood-finish false ceiling',
+    image: P.tealPleatedSofa,
+    cropClass: 'scale-[1.14] object-[50%_40%]',
+  },
+  {
+    id: 'gal-blossom-lounger',
+    title: 'Tufted Ivory Lounger & Mural Wall',
+    category: 'Living & Sofas',
+    subtitle: 'Button-tufted chaise lounger · Woven Roman blinds · Floral wall',
+    image: P.blossomCreamLounger,
+    cropClass: 'scale-[1.14] object-[62%_38%]',
+  },
+  {
+    id: 'gal-walnut-grey-sofa',
+    title: 'Botanical Walnut Wall & Grey Chaise',
+    category: 'Showroom & Craft',
+    subtitle: 'Custom hardwood sofa base · Textured botanical dark wall finish',
+    image: P.walnutLeafGreySofa,
+    cropClass: 'scale-[1.12] object-[55%_40%]',
+  },
+  {
+    id: 'gal-ivory-ottoman',
+    title: 'Cream Sectional & Dual Ottomans',
+    category: 'Living & Sofas',
+    subtitle: 'Wraparound corner lounge · Matching square footrest ottomans',
+    image: P.ivoryOttomanSectional,
+    cropClass: 'scale-[1.16] object-[50%_26%]',
+  },
+  {
+    id: 'gal-showroom-front',
+    title: 'SHAN INTERIOR Studio · Kudasan (Shop 63)',
+    category: 'Showroom & Craft',
+    subtitle: 'Suyash Solitaire Showroom & Authorized Centuary Mattresses Studio',
+    image: P.showroomFront,
+  },
+  {
+    id: 'gal-offerings-board',
+    title: 'Signature Categories Showcase',
+    category: 'Showroom & Craft',
+    subtitle: 'Sofa Sets · Mattresses · Curtains & Blinds · Wallpaper & Decor',
+    image: P.studioOfferingsGrid,
+  },
+  {
+    id: 'gal-kids-bed',
+    title: 'Custom Scalloped Headboard & Carpentry',
+    category: 'Showroom & Craft',
+    subtitle: 'On-site teak bed joinery and scalloped upholstered headboard finish',
+    image: P.kidsScallopedBed,
+  },
+  {
+    id: 'gal-site-sofa',
+    title: 'On-Site Custom Sofa Installation',
+    category: 'Showroom & Craft',
+    subtitle: 'Two-tone chocolate and textured ivory L-sectional fitted to room corner',
+    image: P.siteTwoToneSofa,
   },
 ];
 
@@ -499,7 +715,7 @@ export const WHY_CHOOSE_FEATURES: WhyChooseFeature[] = [
     number: '03',
     title: 'Smart Space Utilization',
     description:
-      'Thoughtful circulation, ergonomic kitchen layouts, and concealed storage ensure every square foot feels generous and purposeful.',
+      'Thoughtful circulation, custom sectional sizing, and concealed storage ensure every square foot feels generous and purposeful.',
   },
   {
     number: '04',
@@ -511,13 +727,13 @@ export const WHY_CHOOSE_FEATURES: WhyChooseFeature[] = [
     number: '05',
     title: 'Attention to Detail',
     description:
-      'From shadow-gap ceiling joints and brass inlay alignment to switchboard placement and curtain pleat drops, small details define luxury.',
+      'From shadow-gap ceiling joints and brass inlay alignment to curtain pleat drops and upholstery stitching, small details define luxury.',
   },
   {
     number: '06',
     title: 'Complete Design Guidance',
     description:
-      'Clear communication from initial concept moodboards through material curation and site coordination gives you confidence at every stage.',
+      'Clear communication from Kudasan showroom material curation through carpentry, furnishings, and handover gives you confidence at every stage.',
   },
 ];
 
@@ -546,36 +762,36 @@ export const MATERIALS_SHOWCASE: MaterialShowcaseItem[] = [
   {
     id: 'wall-finishes',
     name: 'Textured Wall Finishes',
-    originNote: 'Limewash · Micro-Cement · Stucco',
-    description: 'Hand-troweled mineral limewash and subtle stone-dust plasters that capture natural daylight softly.',
+    originNote: 'Limewash · Murals · Textured Wallpaper',
+    description: 'Hand-troweled mineral limewash, panoramic floral murals, and backlit geometric damask wall coverings.',
     swatchKey: 'wall',
   },
   {
     id: 'fabrics',
     name: 'Premium Fabrics',
-    originNote: 'Bouclé · Linen · Performance Velvet',
-    description: 'Breathable Belgian-inspired linens, rich forest velvets, and tactile bouclé upholstery curated for Indian climates.',
+    originNote: 'Velvet · Suede · Ripple-Fold Linen',
+    description: 'Rich upholstery velvets, textured suedes, and flowing sheer wave curtains curated for Indian climates.',
     swatchKey: 'fabric',
   },
   {
     id: 'lighting',
     name: 'Decorative Lighting',
-    originNote: 'Alabaster · Brass · Recessed Coves',
-    description: 'Warm 2700K–3000K architectural coves, magnetic tracks, and sculptural brass-and-glass luminaires.',
+    originNote: 'Linear LED · Coves · Architectural Spots',
+    description: 'Warm 2700K–3000K architectural coves, vertical LED channels, and sculptural statement luminaires.',
     swatchKey: 'lighting',
   },
   {
     id: 'tiles',
     name: 'Modern Tiles',
-    originNote: 'Large-Format Porcelain & Terrazzo',
-    description: 'Seamless rectified stone-look porcelain slabs and handcrafted accent tiles for baths and terraces.',
+    originNote: 'Large-Format Porcelain & Granite',
+    description: 'Seamless rectified stone-look porcelain slabs and natural granite finishes for residences and foyers.',
     swatchKey: 'tile',
   },
   {
     id: 'hardware',
     name: 'Elegant Hardware',
-    originNote: 'Brushed Brass · PVD Bronze',
-    description: 'Precision soft-close channels, knurled champagne brass handles, and concealed hinges built for daily touch.',
+    originNote: 'Brushed Brass · PVD Bronze · Tracks',
+    description: 'Precision soft-close channels, curved ceiling curtain tracks, and concealed joinery hardware built for daily touch.',
     swatchKey: 'hardware',
   },
 ];
@@ -588,25 +804,25 @@ export const SAMPLE_TESTIMONIALS: SampleTestimonial[] = [
     location: 'Kudasan, Gandhinagar',
     rating: 5,
     feedback:
-      'We wanted a home that felt calm and uncluttered without losing warmth. The fluted walnut wall and travertine palette transformed how our family gathers every evening.',
+      'We wanted a home that felt calm and uncluttered without losing warmth. The custom sectional sofa and sunlit drapery transformed how our family gathers every evening.',
   },
   {
     id: 't2',
     clientName: 'Dr. Siddharth Mehta',
-    projectType: 'Contemporary Villa & Kitchen (Sample)',
+    projectType: 'Contemporary Villa & Media Lounge (Sample)',
     location: 'Raysan, Gandhinagar',
     rating: 5,
     feedback:
-      'Every inch of our modular kitchen and double-height dining room was planned with clarity. Seeing the 3D concepts and material samples together made decisions effortless.',
+      'Every inch of our home theater and master suite was planned with clarity. Visiting the Kudasan showroom to finalize fabrics and mattresses made decisions effortless.',
   },
   {
     id: 't3',
     clientName: 'Nidhi & Rohan Shah',
-    projectType: 'Boutique Office & Lounge (Sample)',
+    projectType: 'Drawing Room & Drapery Styling (Sample)',
     location: 'Sargasan, Gandhinagar',
     rating: 5,
     feedback:
-      'Clients immediately notice the lighting warmth and refined material detailing when they step into our studio. It communicates professionalism before a word is spoken.',
+      'Guests immediately notice the lighting warmth, wave curtains, and feature wall detailing when they step into our home.',
   },
 ];
 

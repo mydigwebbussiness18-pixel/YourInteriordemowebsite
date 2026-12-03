@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { ChevronDown, ChevronUp, RotateCcw, Sun, Layers, Palette } from 'lucide-react';
 import { STUDIO_CONFIG } from '../config/studioConfig';
+import { useLanguage } from '../i18n/LanguageContext';
+import { OptimizedImage } from './OptimizedImage';
 
 type LightingMood = 'golden' | 'daylight' | 'evening';
 type MaterialScheme = 'forest-walnut' | 'ivory-brass' | 'sage-oak';
@@ -14,19 +16,19 @@ const _targetLook = new THREE.Vector3();
 
 function createTravertineTexture(renderer: THREE.WebGLRenderer): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 512;
+  canvas.width = 256;
+  canvas.height = 256;
   const ctx = canvas.getContext('2d');
   if (ctx) {
     ctx.fillStyle = '#e7dfd0';
-    ctx.fillRect(0, 0, 512, 512);
-    for (let i = 0; i < 160; i++) {
+    ctx.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 90; i++) {
       ctx.fillStyle =
         i % 3 === 0 ? 'rgba(201, 189, 168, 0.25)' : 'rgba(250, 247, 241, 0.22)';
-      const y = (i * 19) % 512;
-      const w = 120 + (i % 240);
-      const x = (i * 73) % (512 - w);
-      ctx.fillRect(x, y, w, 2 + (i % 4));
+      const y = (i * 19) % 256;
+      const w = 60 + (i % 120);
+      const x = (i * 37) % (256 - w);
+      ctx.fillRect(x, y, w, 2);
     }
   }
   const tex = new THREE.CanvasTexture(canvas);
@@ -40,16 +42,16 @@ function createTravertineTexture(renderer: THREE.WebGLRenderer): THREE.CanvasTex
 
 function createContactShadowTexture(): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
-  canvas.width = 256;
-  canvas.height = 256;
+  canvas.width = 128;
+  canvas.height = 128;
   const ctx = canvas.getContext('2d');
   if (ctx) {
-    const grad = ctx.createRadialGradient(128, 128, 16, 128, 128, 124);
+    const grad = ctx.createRadialGradient(64, 64, 8, 64, 64, 62);
     grad.addColorStop(0, 'rgba(15, 29, 23, 0.42)');
     grad.addColorStop(0.6, 'rgba(15, 29, 23, 0.14)');
     grad.addColorStop(1, 'rgba(15, 29, 23, 0)');
     ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, 256, 256);
+    ctx.fillRect(0, 0, 128, 128);
   }
   return new THREE.CanvasTexture(canvas);
 }
@@ -87,7 +89,8 @@ const SCHEME_PALETTES: Record<
   },
 };
 
-export function ArchitecturalScene3D() {
+export const ArchitecturalScene3D = memo(function ArchitecturalScene3D() {
+  const { t } = useLanguage();
   const mountRef = useRef<HTMLDivElement>(null);
   const [mood, setMood] = useState<LightingMood>('golden');
   const [scheme, setScheme] = useState<MaterialScheme>('forest-walnut');
@@ -102,6 +105,7 @@ export function ArchitecturalScene3D() {
     preset,
     explode: 0,
     cameraAnimating: false,
+    isVisible: true,
   });
 
   const sceneRefs = useRef<{
@@ -136,6 +140,13 @@ export function ArchitecturalScene3D() {
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+    const isLowPowerMobile =
+      typeof window !== 'undefined' &&
+      (window.innerWidth < 768 ||
+        (typeof navigator !== 'undefined' &&
+          navigator.hardwareConcurrency > 0 &&
+          navigator.hardwareConcurrency <= 4));
+
     const isSoftwareGl = (() => {
       try {
         const probeCanvas = document.createElement('canvas');
@@ -154,7 +165,7 @@ export function ArchitecturalScene3D() {
     let renderer: THREE.WebGLRenderer;
     try {
       renderer = new THREE.WebGLRenderer({
-        antialias: !isSoftwareGl,
+        antialias: !isSoftwareGl && !isLowPowerMobile,
         powerPreference: 'high-performance',
       });
     } catch {
@@ -165,7 +176,9 @@ export function ArchitecturalScene3D() {
     const width = container.clientWidth || 960;
     const height = container.clientHeight || 540;
     renderer.setSize(width, height);
-    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(
+      isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, isLowPowerMobile ? 1.5 : 2)
+    );
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.08;
@@ -215,7 +228,8 @@ export function ArchitecturalScene3D() {
     const keyLight = new THREE.DirectionalLight(0xffe7c2, 2.2);
     keyLight.position.set(5.5, 7.5, 4.5);
     keyLight.castShadow = !isSoftwareGl;
-    keyLight.shadow.mapSize.set(1024, 1024);
+    const shadowRes = isLowPowerMobile ? 512 : 1024;
+    keyLight.shadow.mapSize.set(shadowRes, shadowRes);
     keyLight.shadow.camera.near = 1;
     keyLight.shadow.camera.far = 22;
     const d = 4.5;
@@ -330,15 +344,16 @@ export function ArchitecturalScene3D() {
     backWall.receiveShadow = true;
     wallGroup.add(backWall);
 
-    // Fluted Walnut Timber Slats via InstancedMesh
-    const slatCount = 26;
-    const slatGeo = new THREE.BoxGeometry(0.065, 2.48, 0.06);
+    // Fluted Walnut Timber Slats via InstancedMesh (adaptive density on mobile)
+    const slatCount = isLowPowerMobile ? 18 : 26;
+    const slatStep = 3.9 / (slatCount - 1);
+    const slatGeo = new THREE.BoxGeometry(isLowPowerMobile ? 0.085 : 0.065, 2.48, 0.06);
     const slats = new THREE.InstancedMesh(slatGeo, woodMat, slatCount);
     slats.castShadow = true;
     slats.receiveShadow = true;
     const dummy = new THREE.Object3D();
     for (let i = 0; i < slatCount; i++) {
-      dummy.position.set(-1.95 + i * 0.156, 1.48, -1.62);
+      dummy.position.set(-1.95 + i * slatStep, 1.48, -1.62);
       dummy.updateMatrix();
       slats.setMatrixAt(i, dummy.matrix);
     }
@@ -531,6 +546,9 @@ export function ArchitecturalScene3D() {
     }
 
     function requestRender() {
+      if (!stateRef.current.isVisible) {
+        return;
+      }
       if (renderBusy) {
         renderDirty = true;
         return;
@@ -613,12 +631,30 @@ export function ArchitecturalScene3D() {
     };
     window.addEventListener('resize', onResize);
 
+    const visibilityObserver =
+      typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver(
+            (entries) => {
+              const visible = entries[0]?.isIntersecting ?? true;
+              const wasVisible = stateRef.current.isVisible;
+              stateRef.current.isVisible = visible;
+              if (visible && !wasVisible) {
+                lastTime = performance.now();
+                requestRender();
+              }
+            },
+            { rootMargin: '120px 0px' }
+          )
+        : null;
+    visibilityObserver?.observe(container);
+
     sceneRefs.current = { requestRender, applyMood, applyScheme, triggerPreset };
     applyMood(stateRef.current.mood);
     applyScheme(stateRef.current.scheme);
     requestRender();
 
     return () => {
+      visibilityObserver?.disconnect();
       cancelAnimationFrame(frameId);
       clearTimeout(frameId);
       window.removeEventListener('resize', onResize);
@@ -658,14 +694,14 @@ export function ArchitecturalScene3D() {
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
           <div className="max-w-2xl">
             <p className="text-xs tracking-[0.22em] uppercase text-[#D6BA8A] mb-3">
-              Interactive 3D Spatial Study
+              {t.scene3d.eyebrow}
             </p>
-            <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-normal tracking-tight text-[#F7F4EE] text-balance">
-              Architectural Proportions in Three Dimensions
+            <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-normal tracking-tight text-[#F7F4EE] text-balance leading-[1.14]">
+              {t.scene3d.heading}
             </h2>
           </div>
           <p className="text-sm sm:text-base text-[#D6D2C9] max-w-md leading-relaxed">
-            Orbit the pavilion study, preview daylight and evening lighting atmospheres, explore material schemes, or separate architectural layers before execution begins.
+            {t.scene3d.description}
           </p>
         </div>
 
@@ -673,15 +709,15 @@ export function ArchitecturalScene3D() {
         <div className="relative w-full h-[460px] sm:h-[540px] lg:h-[620px] border border-[#F7F4EE]/15 bg-[#0F1D17] overflow-hidden">
           {webglFailed ? (
             <div className="relative w-full h-full">
-              <img
+              <OptimizedImage
                 src={STUDIO_CONFIG.images.heroLivingRoom}
-                alt="SHAN INTERIOR architectural study fallback"
-                referrerPolicy="no-referrer"
+                alt={t.scene3d.studyLabel}
+                sizes="(max-width: 1280px) 95vw, 1200px"
                 className="w-full h-full object-cover opacity-85"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-[#0F1D17] via-transparent to-transparent flex items-end p-8">
                 <p className="text-sm text-[#F7F4EE]">
-                  3D interactive viewport unavailable on this device — showing studio architectural preview.
+                  {t.scene3d.fallbackNotice}
                 </p>
               </div>
             </div>
@@ -689,22 +725,22 @@ export function ArchitecturalScene3D() {
             <div
               ref={mountRef}
               className="w-full h-full cursor-grab active:cursor-grabbing"
-              aria-label="Interactive 3D architectural living room study"
+              aria-label={t.scene3d.studyLabel}
             />
           )}
 
           {/* Top-Left Minimal Spec Label (solid/rgba surface, no backdrop-filter over WebGL) */}
-          <div className="pointer-events-none absolute top-4 left-4 sm:top-6 sm:left-6 bg-[#0F1D17]/90 border border-[#F7F4EE]/15 px-3.5 py-2 text-xs text-[#E2DACB]">
-            <span className="font-medium text-[#F7F4EE]">Pavilion Concept Study</span>
-            <span className="mx-2 text-[#D6BA8A]" aria-hidden="true">
+          <div className="pointer-events-none absolute top-3 left-3 sm:top-6 sm:left-6 max-w-[calc(100%-1.5rem)] bg-[#0F1D17]/90 border border-[#F7F4EE]/15 px-3 py-1.5 sm:px-3.5 sm:py-2 text-[11px] sm:text-xs text-[#E2DACB]">
+            <span className="font-medium text-[#F7F4EE]">{t.scene3d.studyLabel}</span>
+            <span className="mx-1.5 sm:mx-2 text-[#D6BA8A]" aria-hidden="true">
               ·
             </span>
-            <span>Drag to Orbit · Scroll to Zoom</span>
+            <span>{t.scene3d.orbitHint}</span>
           </div>
 
           {/* Collapsible Bottom Control Dock (Zero Viewport Occlusion, no backdrop-filter) */}
           {!webglFailed && (
-            <div className="absolute bottom-4 left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-w-[900px] z-10 flex flex-col items-center">
+            <div className="absolute bottom-3 sm:bottom-4 left-1/2 -translate-x-1/2 w-[calc(100%-1.5rem)] sm:w-[calc(100%-2rem)] max-w-[900px] z-10 flex flex-col items-center">
               <button
                 type="button"
                 onClick={() => setDockCollapsed((v) => !v)}
@@ -713,34 +749,34 @@ export function ArchitecturalScene3D() {
                 {dockCollapsed ? (
                   <>
                     <ChevronUp className="w-3.5 h-3.5 text-[#D6BA8A]" />
-                    <span>Show 3D Controls</span>
+                    <span>{t.scene3d.showControls}</span>
                   </>
                 ) : (
                   <>
                     <ChevronDown className="w-3.5 h-3.5 text-[#D6BA8A]" />
-                    <span>Hide Controls</span>
+                    <span>{t.scene3d.hideControls}</span>
                   </>
                 )}
               </button>
 
               {!dockCollapsed && (
-                <div className="w-full bg-[#0F1D17]/95 border border-[#F7F4EE]/20 px-4 py-3.5 sm:px-6 sm:py-4 flex flex-wrap items-center justify-between gap-4">
+                <div className="w-full max-h-[220px] sm:max-h-none overflow-y-auto bg-[#0F1D17]/95 border border-[#F7F4EE]/20 px-3 py-3 sm:px-6 sm:py-4 flex flex-wrap items-center justify-between gap-2.5 sm:gap-4">
                   {/* Lighting Mood */}
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 max-w-full">
                     <Sun className="w-4 h-4 text-[#D6BA8A] shrink-0" aria-hidden="true" />
-                    <div className="flex items-center gap-1 bg-[#162A22] p-1 border border-[#F7F4EE]/10">
+                    <div className="flex flex-wrap items-center gap-1 bg-[#162A22] p-1 border border-[#F7F4EE]/10">
                       {(
                         [
-                          { id: 'golden', label: 'Golden' },
-                          { id: 'daylight', label: 'Daylight' },
-                          { id: 'evening', label: 'Evening' },
+                          { id: 'golden', label: t.scene3d.moods.golden },
+                          { id: 'daylight', label: t.scene3d.moods.daylight },
+                          { id: 'evening', label: t.scene3d.moods.evening },
                         ] as const
                       ).map((item) => (
                         <button
                           key={item.id}
                           type="button"
                           onClick={() => setMood(item.id)}
-                          className={`px-2.5 py-1 text-xs whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                          className={`px-2 sm:px-2.5 py-1 text-[11px] sm:text-xs whitespace-nowrap transition-colors cursor-pointer ${
                             mood === item.id
                               ? 'bg-[#C4A46D] text-[#0F1D17] font-semibold'
                               : 'text-[#E2DACB] hover:text-white'
@@ -753,18 +789,19 @@ export function ArchitecturalScene3D() {
                   </div>
 
                   {/* Material Palette Swatches */}
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 max-w-full">
                     <Palette className="w-4 h-4 text-[#D6BA8A] shrink-0" aria-hidden="true" />
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
                       {(Object.keys(SCHEME_PALETTES) as MaterialScheme[]).map((key) => {
                         const item = SCHEME_PALETTES[key];
+                        const localizedLabel = t.scene3d.schemes[key];
                         return (
                           <button
                             key={key}
                             type="button"
                             onClick={() => setScheme(key)}
-                            title={item.label}
-                            className={`px-2.5 py-1 text-xs border flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                            title={localizedLabel}
+                            className={`px-2.5 py-1 text-xs border flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer ${
                               scheme === key
                                 ? 'border-[#D6BA8A] bg-[#1F3B30] text-[#F7F4EE]'
                                 : 'border-[#F7F4EE]/15 text-[#D6D2C9] hover:border-[#F7F4EE]/40'
@@ -774,7 +811,7 @@ export function ArchitecturalScene3D() {
                               className="w-2.5 h-2.5 inline-block border border-white/30"
                               style={{ backgroundColor: item.swatch }}
                             />
-                            <span className="hidden sm:inline">{item.label}</span>
+                            <span className="hidden sm:inline">{localizedLabel}</span>
                           </button>
                         );
                       })}
@@ -782,10 +819,10 @@ export function ArchitecturalScene3D() {
                   </div>
 
                   {/* Exploded Architectural Layering */}
-                  <div className="flex items-center gap-2.5">
+                  <div className="flex items-center gap-2">
                     <Layers className="w-4 h-4 text-[#D6BA8A] shrink-0" aria-hidden="true" />
                     <label htmlFor="explode-range" className="text-xs text-[#E2DACB] whitespace-nowrap">
-                      Layers
+                      {t.scene3d.layersLabel}
                     </label>
                     <input
                       id="explode-range"
@@ -795,24 +832,24 @@ export function ArchitecturalScene3D() {
                       step={0.05}
                       value={explode}
                       onChange={(e) => setExplode(parseFloat(e.target.value))}
-                      className="w-20 sm:w-24 accent-[#C4A46D] cursor-pointer"
+                      className="w-18 sm:w-24 accent-[#C4A46D] cursor-pointer"
                     />
                   </div>
 
                   {/* Camera Presets */}
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5 max-w-full">
                     {(
                       [
-                        { id: 'overview', label: 'Overview' },
-                        { id: 'elevation', label: 'Front' },
-                        { id: 'detail', label: 'Detail' },
+                        { id: 'overview', label: t.scene3d.cameras.overview },
+                        { id: 'elevation', label: t.scene3d.cameras.elevation },
+                        { id: 'detail', label: t.scene3d.cameras.detail },
                       ] as const
                     ).map((cam) => (
                       <button
                         key={cam.id}
                         type="button"
                         onClick={() => handlePresetClick(cam.id)}
-                        className={`px-2.5 py-1 text-xs whitespace-nowrap shrink-0 border transition-colors cursor-pointer ${
+                        className={`px-2 sm:px-2.5 py-1 text-[11px] sm:text-xs whitespace-nowrap border transition-colors cursor-pointer ${
                           preset === cam.id
                             ? 'border-[#C4A46D] text-[#D6BA8A]'
                             : 'border-[#F7F4EE]/15 text-[#D6D2C9] hover:text-white'
@@ -827,8 +864,8 @@ export function ArchitecturalScene3D() {
                         setExplode(0);
                         handlePresetClick('overview');
                       }}
-                      title="Reset 3D View"
-                      aria-label="Reset 3D View"
+                      title={t.scene3d.resetTitle}
+                      aria-label={t.scene3d.resetTitle}
                       className="p-1.5 border border-[#F7F4EE]/15 text-[#E2DACB] hover:text-white hover:border-[#C4A46D] transition-colors cursor-pointer"
                     >
                       <RotateCcw className="w-3.5 h-3.5" />
@@ -842,4 +879,4 @@ export function ArchitecturalScene3D() {
       </div>
     </section>
   );
-}
+});

@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MoveHorizontal, Maximize2, X } from 'lucide-react';
 import { BeforeAfterItem } from '../data/studioData';
+import { useLanguage } from '../i18n/LanguageContext';
 import { getBareShellDataUrl } from '../utils/beforeShellGenerator';
+import { OptimizedImage } from './OptimizedImage';
 
 interface BeforeAfterSliderProps {
   item: BeforeAfterItem;
@@ -9,15 +11,21 @@ interface BeforeAfterSliderProps {
   allowFullscreen?: boolean;
 }
 
-export function BeforeAfterSlider({
+export const BeforeAfterSlider = memo(function BeforeAfterSlider({
   item,
   aspectClass = 'aspect-[16/10]',
   allowFullscreen = true,
 }: BeforeAfterSliderProps) {
+  const { t } = useLanguage();
   const [sliderPos, setSliderPos] = useState(50);
   const [isDragging, setIsDragging] = useState(false);
   const [fullscreenOpen, setFullscreenOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+
+  const loc = t.data.beforeAfter[item.id];
+  const displayTitle = loc?.title || item.title;
+  const displayCategory = loc?.category || item.category;
+  const displayLocation = loc?.location || item.location;
 
   const resolvedBeforeSrc = useMemo(() => {
     if (item.beforeImage) return item.beforeImage;
@@ -35,25 +43,34 @@ export function BeforeAfterSlider({
     setSliderPos(clamped);
   }, []);
 
-  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    e.currentTarget.setPointerCapture(e.pointerId);
-    setIsDragging(true);
-    updateFromClientX(e.clientX);
-  };
+  const handlePointerDown = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      e.currentTarget.setPointerCapture(e.pointerId);
+      setIsDragging(true);
+      updateFromClientX(e.clientX);
+    },
+    [updateFromClientX]
+  );
 
-  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!isDragging) return;
-    updateFromClientX(e.clientX);
-  };
+  const handlePointerMove = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      if (!isDragging) return;
+      updateFromClientX(e.clientX);
+    },
+    [isDragging, updateFromClientX]
+  );
 
-  const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (isDragging) {
-      e.currentTarget.releasePointerCapture(e.pointerId);
-      setIsDragging(false);
-    }
-  };
+  const handlePointerUp = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      if (isDragging) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+        setIsDragging(false);
+      }
+    },
+    [isDragging]
+  );
 
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+  const handleKeyDown = useCallback((e: React.KeyboardEvent<HTMLDivElement>) => {
     if (e.key === 'ArrowLeft') {
       e.preventDefault();
       setSliderPos((p) => Math.max(2, p - 4));
@@ -61,7 +78,7 @@ export function BeforeAfterSlider({
       e.preventDefault();
       setSliderPos((p) => Math.min(98, p + 4));
     }
-  };
+  }, []);
 
   useEffect(() => {
     if (!fullscreenOpen) return;
@@ -100,7 +117,7 @@ export function BeforeAfterSlider({
       onKeyDown={handleKeyDown}
       role="slider"
       tabIndex={0}
-      aria-label={`Before and after comparison for ${item.title}`}
+      aria-label={displayTitle}
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={Math.round(sliderPos)}
@@ -109,11 +126,13 @@ export function BeforeAfterSlider({
       } overflow-hidden select-none touch-none cursor-ew-resize bg-[#1E201E] focus-visible:outline-2 focus-visible:outline-[#C4A46D]`}
     >
       {/* AFTER Image (Full Base Layer) */}
-      <img
+      <OptimizedImage
         src={item.afterImage}
-        alt={`${item.title} — Completed Luxury Interior (Demo)`}
-        referrerPolicy="no-referrer"
+        alt={`${displayTitle} — ${t.beforeAfterSection.afterBadge}`}
+        useFullRes={inModal}
+        sizes={inModal ? '95vw' : '(max-width: 1024px) 95vw, 65vw'}
         draggable={false}
+        style={item.afterPosition ? { objectPosition: item.afterPosition } : undefined}
         className="absolute inset-0 w-full h-full object-cover pointer-events-none"
       />
 
@@ -122,25 +141,39 @@ export function BeforeAfterSlider({
         className="absolute inset-0 pointer-events-none"
         style={{ clipPath: `inset(0 ${100 - sliderPos}% 0 0)` }}
       >
-        <img
-          src={resolvedBeforeSrc}
-          alt={`${item.title} — Bare Shell Prior to Design (Demo)`}
-          referrerPolicy="no-referrer"
-          draggable={false}
-          className={`w-full h-full object-cover ${
-            item.flipBeforeHorizontally ? '-scale-x-100' : ''
-          }`}
-        />
+        {item.beforeImage ? (
+          <OptimizedImage
+            src={resolvedBeforeSrc}
+            alt={`${displayTitle} — ${t.beforeAfterSection.beforeBadge}`}
+            useFullRes={inModal}
+            sizes={inModal ? '95vw' : '(max-width: 1024px) 95vw, 65vw'}
+            draggable={false}
+            className={`w-full h-full object-cover ${
+              item.flipBeforeHorizontally ? '-scale-x-100' : ''
+            }`}
+          />
+        ) : (
+          <img
+            src={resolvedBeforeSrc}
+            alt={`${displayTitle} — ${t.beforeAfterSection.beforeBadge}`}
+            referrerPolicy="no-referrer"
+            decoding="async"
+            draggable={false}
+            className={`w-full h-full object-cover ${
+              item.flipBeforeHorizontally ? '-scale-x-100' : ''
+            }`}
+          />
+        )}
       </div>
 
       {/* BEFORE Label */}
-      <div className="pointer-events-none absolute top-4 left-4 bg-[#1E201E]/85 text-[#F7F4EE] px-3 py-1.5 text-[11px] font-medium tracking-[0.18em] uppercase border border-[#F7F4EE]/20">
-        Before · Bare Shell
+      <div className="pointer-events-none absolute top-4 left-4 bg-[#1E201E]/85 text-[#F7F4EE] px-3 py-1.5 text-[11px] font-medium tracking-[0.14em] uppercase border border-[#F7F4EE]/20">
+        {t.beforeAfterSection.beforeBadge}
       </div>
 
       {/* AFTER Label */}
-      <div className="pointer-events-none absolute top-4 right-4 bg-[#162A22]/90 text-[#F7F4EE] px-3 py-1.5 text-[11px] font-medium tracking-[0.18em] uppercase border border-[#D6BA8A]/40">
-        After · Designed
+      <div className="pointer-events-none absolute top-4 right-4 bg-[#162A22]/90 text-[#F7F4EE] px-3 py-1.5 text-[11px] font-medium tracking-[0.14em] uppercase border border-[#D6BA8A]/40">
+        {t.beforeAfterSection.afterBadge}
       </div>
 
       {/* Fullscreen Trigger */}
@@ -152,11 +185,11 @@ export function BeforeAfterSlider({
             e.stopPropagation();
             setFullscreenOpen(true);
           }}
-          aria-label="Open fullscreen before and after comparison"
+          aria-label={t.beforeAfterSection.fullscreenView}
           className="absolute bottom-4 right-4 z-20 flex items-center gap-2 bg-[#0F1D17]/88 hover:bg-[#162A22] text-[#F7F4EE] border border-[#F7F4EE]/25 px-3.5 py-2 text-xs font-medium transition-colors cursor-pointer"
         >
           <Maximize2 className="w-3.5 h-3.5 text-[#D6BA8A]" />
-          <span className="hidden sm:inline">Fullscreen View</span>
+          <span className="hidden sm:inline">{t.beforeAfterSection.fullscreenView}</span>
         </button>
       )}
 
@@ -181,20 +214,20 @@ export function BeforeAfterSlider({
           className="fixed inset-0 z-50 bg-[#0F1D17]/95 flex flex-col justify-center p-4 sm:p-8"
           role="dialog"
           aria-modal="true"
-          aria-label={`${item.title} Fullscreen Comparison`}
+          aria-label={displayTitle}
         >
           <div className="max-w-6xl w-full mx-auto">
             <div className="flex items-center justify-between mb-4 text-[#F7F4EE]">
               <div>
                 <p className="text-xs tracking-[0.18em] uppercase text-[#D6BA8A]">
-                  {item.category} · {item.location}
+                  {displayCategory} · {displayLocation}
                 </p>
-                <h3 className="font-serif text-2xl sm:text-3xl">{item.title}</h3>
+                <h3 className="font-serif text-2xl sm:text-3xl">{displayTitle}</h3>
               </div>
               <button
                 type="button"
                 onClick={() => setFullscreenOpen(false)}
-                aria-label="Close fullscreen view"
+                aria-label={t.beforeAfterSection.closeFullscreen}
                 className="p-2.5 border border-[#F7F4EE]/25 text-[#F7F4EE] hover:bg-[#1F3B30] transition-colors cursor-pointer"
               >
                 <X className="w-5 h-5" />
@@ -202,11 +235,11 @@ export function BeforeAfterSlider({
             </div>
             {renderCanvas(true)}
             <p className="mt-3 text-xs sm:text-sm text-[#D6D2C9]">
-              Drag the vertical divider left or right to compare the pre-renovation bare shell against the completed concept.
+              {t.beforeAfterSection.fullscreenHint}
             </p>
           </div>
         </div>
       )}
     </>
   );
-}
+});
