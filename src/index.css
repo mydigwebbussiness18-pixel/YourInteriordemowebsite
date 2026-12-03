@@ -1,0 +1,74 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "Cormorant Garamond", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-forest-950: #0f1d17;
+  --color-forest-900: #162a22;
+  --color-forest-800: #1f3b30;
+  --color-sage-600: #5c7060;
+  --color-sage-500: #6e8272;
+  --color-sage-300: #b8c4b8;
+  --color-ivory-50: #fcfaf6;
+  --color-ivory-100: #f7f4ee;
+  --color-ivory-200: #efeae0;
+  --color-ivory-300: #e2dacb;
+  --color-gold-500: #c4a46d;
+  --color-gold-400: #d6ba8a;
+  --color-walnut-800: #4a3528;
+  --color-walnut-600: #6e503d;
+  --color-charcoal-900: #1e201e;
+  --color-charcoal-600: #4a4d48;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: #f7f4ee;
+    color: #1e201e;
+    overflow-x: clip;
+  }
+
+  body {
+    overflow-x: clip;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: var(--font-serif);
+  }
+}
+
+@keyframes heroSlowZoom {
+  0% {
+    transform: scale(1.02);
+  }
+  100% {
+    transform: scale(1.09);
+  }
+}
+
+.animate-hero-zoom {
+  animation: heroSlowZoom 22s ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+  .animate-hero-zoom {
+    animation: none !important;
+    transform: scale(1) !important;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
